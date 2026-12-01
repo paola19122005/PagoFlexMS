@@ -1,8 +1,4 @@
 package com.pagoflex.reportes.entity;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

@@ -19,7 +19,7 @@ import com.pagoflex.pagos.repository.ComprobanteRepository;
 import com.pagoflex.pagos.repository.PagoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -205,7 +205,7 @@ public class PagoService {
         }
     }
 
-    private void validarCompromiso(PagoRegistroRequest request, CompromisoRemotoResponse compromiso) {
+        private void validarCompromiso(PagoRegistroRequest request, CompromisoRemotoResponse compromiso) {
         if (compromiso.getIdUsuarioFinal() != null
                 && !compromiso.getIdUsuarioFinal().equals(request.getUsuarioId())) {
             throw new IllegalArgumentException(
@@ -217,9 +217,7 @@ public class PagoService {
                     "El compromiso " + request.getCompromisoId() + " no pertenece a la empresa indicada");
         }
 
-        String estado = compromiso.getEstado() == null
-                ? ""
-                : compromiso.getEstado().trim().toUpperCase(Locale.ROOT);
+        String estado = normalizarEstado(compromiso.getEstado());
 
         if (ESTADO_PAGADO.equals(estado)) {
             throw new PagoDuplicadoException(
@@ -230,6 +228,16 @@ public class PagoService {
                     "El compromiso " + request.getCompromisoId()
                             + " no puede pagarse porque su estado es " + estado);
         }
+    }
+    private String normalizarEstado(String estado) {
+        if (estado == null) {
+            return "";
+        }
+        String sinTildes = Normalizer.normalize(estado, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return sinTildes.trim()
+                .replaceAll("\\s+", "_")
+                .toUpperCase(Locale.ROOT);
     }
 
     private String resolverFolioUnico(String folioSolicitado) {

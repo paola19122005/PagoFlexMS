@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
+    Optional<Usuario> findFirstByRolAndActivoTrueOrderByIdDesc(String rol);
+
     Optional<Usuario> findByEmailIgnoreCase(String email);
 
     Optional<Usuario> findByCodigoIgnoreCase(String codigo);

@@ -19,7 +19,7 @@ import java.time.LocalDate;
 @Service
 public class CompromisoIntegrationService {
 
-    private static final String ESTADO_PAGADO = "PAGADO";
+    private static final String ESTADO_PAGADO = "Pagado";
 
     private final RestTemplate restTemplate;
     private final String baseUrl;

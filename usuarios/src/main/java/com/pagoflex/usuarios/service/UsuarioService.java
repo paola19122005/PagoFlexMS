@@ -4,8 +4,7 @@ import com.pagoflex.usuarios.dto.request.UsuarioLoginRequest;
 import com.pagoflex.usuarios.dto.request.UsuarioPerfilRequest;
 import com.pagoflex.usuarios.dto.request.UsuarioRegistroRequest;
 import com.pagoflex.usuarios.dto.request.UsuarioRolRequest;
-import com.pagoflex.usuarios.dto.request.UsuarioCambioContrasenaRequest;
-import com.pagoflex.usuarios.dto.request.UsuarioResetContrasenaRequest;
+import com.pagoflex.usuarios.dto.response.UsuarioPreguntaResponse;
 import com.pagoflex.usuarios.dto.response.UsuarioResponse;
 import com.pagoflex.usuarios.entity.PreguntasSeguridad;
 import com.pagoflex.usuarios.entity.Usuario;
@@ -21,6 +20,8 @@ import com.pagoflex.usuarios.validation.RutValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -80,7 +81,9 @@ public class UsuarioService {
         usuario.setAvisosActivos(true);
         usuario.setFechaIncorporacion(LocalDate.now().format(FORMATO_FECHA));
         usuario.setCodigo(null);
-        usuario.setAgenteAsignadoId(null);
+        // Igual que la app: el usuario nuevo queda asignado al agente activo mas reciente.
+        usuarioRepository.findFirstByRolAndActivoTrueOrderByIdDesc(ROL_AGENTE)
+                .ifPresent(agente -> usuario.setAgenteAsignadoId(agente.getId()));
         usuario.setEmpresaId(null);
         usuario.setArea(null);
         usuario.setCargo(null);
@@ -125,13 +128,10 @@ public class UsuarioService {
         return usuarioMapper.toResponse(buscar(id));
     }
 
+    /** Acepta correo o codigo de usuario, igual que el login. */
     @Transactional(readOnly = true)
-    public UsuarioResponse obtenerPorCorreo(String email) {
-        String correo = normalizarEmail(email);
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(correo)
-                .orElseThrow(() -> new UsuarioNoEncontradoException(
-                        "Usuario no encontrado para el correo: " + correo));
-        return usuarioMapper.toResponse(usuario);
+    public UsuarioResponse obtenerPorCorreo(String identificador) {
+        return usuarioMapper.toResponse(buscarPorIdentificador(identificador));
     }
 
     @Transactional
@@ -197,7 +197,11 @@ public class UsuarioService {
                 usuario.setAgenteAsignadoId(null);
             }
             default -> {
-                // USUARIO: conserva empresa y agente asignado existentes.
+                // USUARIO: conserva empresa y agente; si no tiene agente, se le asigna el activo mas reciente.
+                if (usuario.getAgenteAsignadoId() == null) {
+                    usuarioRepository.findFirstByRolAndActivoTrueOrderByIdDesc(ROL_AGENTE)
+                            .ifPresent(agente -> usuario.setAgenteAsignadoId(agente.getId()));
+                }
             }
         }
 
@@ -214,22 +218,38 @@ public class UsuarioService {
         return usuarioMapper.toResponse(guardado);
     }
 
-    @Transactional
+        @Transactional
     public void cambiarContrasena(Long id, String actual, String nueva) {
         Usuario usuario = buscar(id);
         if (!passwordHasher.verificar(actual, usuario.getSalt(), usuario.getPasswordHash())) {
-            throw new CredencialesInvalidasException("Contrase��a actual incorrecta");
+            throw new CredencialesInvalidasException("Contraseña actual incorrecta");
         }
+        validarContrasena(nueva);
         String salt = passwordHasher.generarSalt();
         usuario.setPasswordHash(passwordHasher.hash(nueva, salt));
         usuario.setSalt(salt);
         usuarioRepository.save(usuario);
     }
 
+    @Transactional(readOnly = true)
+    public UsuarioPreguntaResponse obtenerPreguntaSeguridad(String identificador) {
+        Usuario usuario = buscarPorIdentificador(identificador);
+        return new UsuarioPreguntaResponse(usuario.getPreguntaSeguridad());
+    }
+
+    @Transactional(readOnly = true)
+    public UsuarioResponse verificarRespuestaSeguridad(String identificador, String respuestaSeguridad) {
+        Usuario usuario = buscarPorIdentificador(identificador);
+        comprobarRespuestaSeguridad(usuario, respuestaSeguridad);
+        return usuarioMapper.toResponse(usuario);
+    }
+
     @Transactional
-    public void resetContrasena(String email, String nuevaPassword) {
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email.trim())
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado: " + email));
+    public void resetContrasena(String identificador, String respuestaSeguridad, String nuevaPassword) {
+        Usuario usuario = buscarPorIdentificador(identificador);
+        comprobarRespuestaSeguridad(usuario, respuestaSeguridad);
+        validarContrasena(nuevaPassword);
+
         String salt = passwordHasher.generarSalt();
         usuario.setPasswordHash(passwordHasher.hash(nuevaPassword, salt));
         usuario.setSalt(salt);
@@ -240,6 +260,25 @@ public class UsuarioService {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> new UsuarioNoEncontradoException(
                         "Usuario no encontrado: " + id));
+    }
+
+    /** Busca por correo o codigo de usuario, igual que el login. */
+    private Usuario buscarPorIdentificador(String identificador) {
+        String limpio = identificador == null ? "" : identificador.trim();
+        return usuarioRepository.buscarPorIdentificador(limpio)
+                .orElseThrow(() -> new UsuarioNoEncontradoException(
+                        "Usuario no encontrado: " + limpio));
+    }
+
+    private void comprobarRespuestaSeguridad(Usuario usuario, String respuestaSeguridad) {
+        String esperada = PreguntasSeguridad.normalizarRespuesta(usuario.getRespuestaSeguridad());
+        String recibida = PreguntasSeguridad.normalizarRespuesta(respuestaSeguridad);
+        boolean coincide = MessageDigest.isEqual(
+                esperada.getBytes(StandardCharsets.UTF_8),
+                recibida.getBytes(StandardCharsets.UTF_8));
+        if (!coincide) {
+            throw new CredencialesInvalidasException("Respuesta de seguridad incorrecta");
+        }
     }
 
     private String normalizarEmail(String email) {

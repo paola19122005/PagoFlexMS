@@ -18,8 +18,6 @@ import com.pagoflex.empresas.dto.response.EmpresasResponse;
 import com.pagoflex.empresas.service.EmpresasService;
 
 import jakarta.validation.Valid;
-
-import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.CrossOrigin;
 
 @CrossOrigin(origins = "*")

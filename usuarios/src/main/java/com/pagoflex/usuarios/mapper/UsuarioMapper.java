@@ -44,6 +44,17 @@ public class UsuarioMapper {
                     PreguntasSeguridad.normalizarRespuesta(request.getRespuestaSeguridad())
             );
         }
+        if (request.getComuna() != null) {
+            String comuna = limpiar(request.getComuna());
+            usuario.setComuna(comuna.isEmpty() ? null : comuna);
+        }
+        if (request.getAvisosDias() != null) {
+            usuario.setAvisosDias(request.getAvisosDias());
+        }
+        if (request.getAvisosActivos() != null) {
+            usuario.setAvisosActivos(request.getAvisosActivos());
+        }
+
         if (request.getFotoUri() != null) {
             usuario.setFotoUri(request.getFotoUri());
         }

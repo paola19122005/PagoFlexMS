@@ -1,5 +1,7 @@
 package com.pagoflex.usuarios.dto.request;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -24,6 +26,24 @@ public class UsuarioPerfilRequest {
 
     @Size(max = 500)
     private String fotoUri;
+
+    @Size(max = 60)
+    private String comuna;
+
+    @Min(0)
+    @Max(30)
+    private Integer avisosDias;
+
+    private Boolean avisosActivos;
+
+    public String getComuna() { return comuna; }
+    public void setComuna(String comuna) { this.comuna = comuna; }
+
+    public Integer getAvisosDias() { return avisosDias; }
+    public void setAvisosDias(Integer avisosDias) { this.avisosDias = avisosDias; }
+
+    public Boolean getAvisosActivos() { return avisosActivos; }
+    public void setAvisosActivos(Boolean avisosActivos) { this.avisosActivos = avisosActivos; }
 
     public String getNombre() {
         return nombre;

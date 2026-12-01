@@ -23,10 +23,13 @@ import java.time.LocalDateTime;
 @Table(
         name = "compromiso",
         uniqueConstraints = {
+                
                 @UniqueConstraint(name = "uk_compromiso_folio", columnNames = "folio"),
                 @UniqueConstraint(name = "uk_compromiso_unicidad", columnNames = {
                         "id_usuario_final", "id_empresa", "concepto", "numero_cuota_normalizado"
-                })
+                }),
+                @UniqueConstraint(name = "uq_compromiso_origen",
+                columnNames = {"sistema_origen", "id_instancia_origen", "id_compromiso_origen"})
         },
         indexes = {
                 @Index(name = "idx_compromiso_usuario", columnList = "id_usuario_final"),
@@ -63,8 +66,9 @@ public class Compromiso {
     @Column(name = "total_cuotas")
     private Short totalCuotas;
 
-    @Column(name = "numero_cuota_normalizado", insertable = false, updatable = false)
-    private Short numeroCuotaNormalizado;
+    @Column(name = "numero_cuota_normalizado", insertable = false, updatable = false,
+        columnDefinition = "SMALLINT GENERATED ALWAYS AS (IFNULL(numero_cuota, 0)) STORED")
+        private Short numeroCuotaNormalizado;
 
     @Column(name = "monto", nullable = false)
     private Integer monto;

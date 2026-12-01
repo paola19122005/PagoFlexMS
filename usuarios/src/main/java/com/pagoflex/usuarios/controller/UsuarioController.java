@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.pagoflex.usuarios.dto.response.UsuarioPreguntaResponse;
+import org.springframework.web.bind.annotation.RequestParam;
+import com.pagoflex.usuarios.dto.request.UsuarioVerificarRespuestaRequest;
 
 import java.util.List;
 
@@ -44,6 +47,11 @@ public class UsuarioController {
     @PostMapping("/login")
     public UsuarioResponse login(@Valid @RequestBody UsuarioLoginRequest request) {
         return usuarioService.login(request);
+    }
+
+     @PostMapping("/verificar-respuesta")
+    public UsuarioResponse verificarRespuesta(@Valid @RequestBody UsuarioVerificarRespuestaRequest request) {
+        return usuarioService.verificarRespuestaSeguridad(request.getEmail(), request.getRespuestaSeguridad());
     }
 
     @GetMapping
@@ -86,9 +94,17 @@ public class UsuarioController {
         return ResponseEntity.noContent().build();
     }
 
+        @GetMapping("/pregunta")
+    public UsuarioPreguntaResponse obtenerPregunta(@RequestParam String email) {
+        return usuarioService.obtenerPreguntaSeguridad(email);
+    }
+
     @PutMapping("/reset-contrasena")
     public ResponseEntity<Void> resetContrasena(@Valid @RequestBody UsuarioResetContrasenaRequest request) {
-        usuarioService.resetContrasena(request.getEmail(), request.getNuevaPassword());
+        usuarioService.resetContrasena(
+                request.getEmail(),
+                request.getRespuestaSeguridad(),
+                request.getNuevaPassword());
         return ResponseEntity.noContent().build();
     }
 }
