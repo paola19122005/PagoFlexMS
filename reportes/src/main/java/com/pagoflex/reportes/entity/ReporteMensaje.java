@@ -26,7 +26,7 @@ public class ReporteMensaje {
     @Column(name = "rol_remitente", nullable = false, length = 20)
     private String rolRemitente;
 
-    @Column(name = "contenido", nullable = false, length = 255)
+        @Column(name = "contenido", nullable = false, columnDefinition = "TEXT")
     private String contenido;
 
     @Column(name = "fecha_hora", nullable = false, length = 30)

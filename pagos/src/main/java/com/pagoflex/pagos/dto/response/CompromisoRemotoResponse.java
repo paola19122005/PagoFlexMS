@@ -18,6 +18,15 @@ public class CompromisoRemotoResponse {
     private LocalDate fechaVencimiento;
     private String estado;
     private Integer recargoAplicado;
+    private String concepto;
+
+    public String getConcepto() {
+        return concepto;
+    }
+
+    public void setConcepto(String concepto) {
+        this.concepto = concepto;
+    }
 
     public Long getIdCompromiso() {
         return idCompromiso;

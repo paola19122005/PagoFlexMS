@@ -19,12 +19,19 @@ public class CompromisoResponse {
     private LocalDateTime fechaCambioEstado;
     private Integer idEjecutivoRegistro;
     private LocalDateTime fechaRegistro;
-
     private String sistemaOrigen;
-
     private String idInstanciaOrigen;
-
     private Long idCompromisoOrigen;
+    private String motivoAnulacion;
+
+    public String getMotivoAnulacion() {
+        return motivoAnulacion;
+    }
+
+    public void setMotivoAnulacion(String motivoAnulacion) {
+        this.motivoAnulacion = motivoAnulacion;
+    }
+    
 
     public Integer getIdCompromiso() {
         return idCompromiso;

@@ -13,16 +13,59 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-
+import com.pagoflex.pagos.dto.request.CompromisoNuevaCuotaRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
 
 @Service
 public class CompromisoIntegrationService {
 
     private static final String ESTADO_PAGADO = "Pagado";
+    private static final Logger log = LoggerFactory.getLogger(CompromisoIntegrationService.class);
+    
 
     private final RestTemplate restTemplate;
     private final String baseUrl;
+
+        /**
+     * Crea la cuota siguiente (numeroCuota + 1) cuando el compromiso pagado aun
+     * tiene cuotas por delante. Igual que la app: mantiene el dia de vencimiento
+     * y, si quedo en el pasado, avanza hasta el primer mes futuro.
+     * Un fallo aqui no revierte el pago: solo se registra en el log.
+     */
+    public void crearSiguienteCuota(CompromisoRemotoResponse pagado) {
+        Short cuota = pagado.getNumeroCuota();
+        Short total = pagado.getTotalCuotas();
+        if (cuota == null || total == null || cuota >= total || pagado.getFechaVencimiento() == null) {
+            return;
+        }
+
+        CompromisoNuevaCuotaRequest request = new CompromisoNuevaCuotaRequest();
+        request.setIdUsuarioFinal(pagado.getIdUsuarioFinal());
+        request.setIdEmpresa(pagado.getIdEmpresa());
+        request.setConcepto(pagado.getConcepto());
+        request.setNumeroCuota((short) (cuota + 1));
+        request.setTotalCuotas(total);
+        request.setMonto(pagado.getMonto());
+        request.setFechaVencimiento(calcularSiguienteVencimiento(pagado.getFechaVencimiento()));
+
+        try {
+            restTemplate.postForObject(baseUrl + "/api/compromisos", request, CompromisoRemotoResponse.class);
+        } catch (RestClientException ex) {
+            log.warn("No se pudo crear la cuota {} del compromiso {}: {}",
+                    cuota + 1, pagado.getIdCompromiso(), ex.getMessage());
+        }
+    }
+
+    private LocalDate calcularSiguienteVencimiento(LocalDate actual) {
+        LocalDate siguiente = actual.plusMonths(1);
+        LocalDate hoy = LocalDate.now();
+        while (siguiente.isBefore(hoy)) {
+            siguiente = siguiente.plusMonths(1);
+        }
+        return siguiente;
+    }
 
     public CompromisoIntegrationService(RestTemplate restTemplate,
                                         @Value("${compromisos.base-url:http://compromisos}") String baseUrl) {

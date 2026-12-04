@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface MensajeRepository extends JpaRepository<Mensaje, Long> {
     List<Mensaje> findByIdConversacionOrderByIdAsc(Long idConversacion);
+    boolean existsByIdConversacionAndRolRemitente(Long idConversacion, String rolRemitente);
 }

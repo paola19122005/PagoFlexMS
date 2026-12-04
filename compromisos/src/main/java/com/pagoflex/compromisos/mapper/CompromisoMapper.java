@@ -3,6 +3,7 @@ package com.pagoflex.compromisos.mapper;
 import com.pagoflex.compromisos.dto.request.CompromisoActualizacionRequest;
 import com.pagoflex.compromisos.dto.request.CompromisoRegistroRequest;
 import com.pagoflex.compromisos.dto.response.CompromisoResponse;
+import com.pagoflex.compromisos.entity.Anulacion;
 import com.pagoflex.compromisos.entity.Compromiso;
 import org.springframework.stereotype.Component;
 
@@ -53,6 +54,13 @@ public class CompromisoMapper {
         response.setSistemaOrigen(compromiso.getSistemaOrigen());
         response.setIdInstanciaOrigen(compromiso.getIdInstanciaOrigen());
         response.setIdCompromisoOrigen(compromiso.getIdCompromisoOrigen());
+        Anulacion anulacion = compromiso.getAnulacion();
+        if (anulacion != null) {
+            String comentario = anulacion.getComentario();
+            response.setMotivoAnulacion(comentario != null && !comentario.isBlank()
+                    ? comentario
+                    : anulacion.getMotivo().getNombre());
+        }
         return response;
     }
 }

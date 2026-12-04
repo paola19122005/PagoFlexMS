@@ -19,6 +19,7 @@ import com.pagoflex.pagos.repository.ComprobanteRepository;
 import com.pagoflex.pagos.repository.PagoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -56,8 +57,9 @@ public class PagoService {
 
     /**
      * Registra el pago de una cuota. Valida usuario y compromiso contra sus
-     * microservicios, genera el folio unico cuando no viene informado y deja
-     * la cuota del compromiso en estado PAGADO.
+     * microservicios, genera el folio unico cuando no viene informado, deja
+     * la cuota del compromiso en estado PAGADO y, si quedan cuotas por delante,
+     * crea la cuota siguiente.
      */
     @Transactional
     public PagoResponse registrar(PagoRegistroRequest request) {
@@ -97,6 +99,7 @@ public class PagoService {
 
         Pago guardado = pagoRepository.save(pago);
         compromisoIntegrationService.marcarComoPagado(compromiso);
+        compromisoIntegrationService.crearSiguienteCuota(compromiso);
 
         return pagoMapper.toResponse(guardado);
     }
@@ -205,7 +208,7 @@ public class PagoService {
         }
     }
 
-        private void validarCompromiso(PagoRegistroRequest request, CompromisoRemotoResponse compromiso) {
+    private void validarCompromiso(PagoRegistroRequest request, CompromisoRemotoResponse compromiso) {
         if (compromiso.getIdUsuarioFinal() != null
                 && !compromiso.getIdUsuarioFinal().equals(request.getUsuarioId())) {
             throw new IllegalArgumentException(
@@ -229,6 +232,12 @@ public class PagoService {
                             + " no puede pagarse porque su estado es " + estado);
         }
     }
+
+    /**
+     * Convierte el nombre del estado a una clave estable: sin tildes, sin
+     * espacios sobrantes, en mayusculas y con guion bajo.
+     * "En revision" -> "EN_REVISION", "Pagado" -> "PAGADO".
+     */
     private String normalizarEstado(String estado) {
         if (estado == null) {
             return "";

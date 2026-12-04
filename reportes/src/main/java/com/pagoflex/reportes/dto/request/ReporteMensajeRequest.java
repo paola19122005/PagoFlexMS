@@ -14,7 +14,7 @@ public class ReporteMensajeRequest {
     private String rolRemitente;
 
     @NotBlank
-    @Size(max = 255)
+    @Size(max = 4000)
     private String contenido;
 
     @NotBlank
