@@ -2,6 +2,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "GatewayApplication",
+            "request": "launch",
+            "mainClass": "com.pagoflex.gateway.GatewayApplication",
+            "projectName": "gateway"
+        },
+        {
+            "type": "java",
             "name": "PagosApplication",
             "request": "launch",
             "mainClass": "com.pagoflex.pagos.PagosApplication",

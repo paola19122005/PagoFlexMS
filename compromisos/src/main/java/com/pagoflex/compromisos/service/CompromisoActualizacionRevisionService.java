@@ -18,6 +18,8 @@ import java.time.LocalDateTime;
 @Service
 public class CompromisoActualizacionRevisionService {
 
+    private static final String ESTADO_EN_REVISION = "EN_REVISION";
+
     private final CompromisoRepository compromisoRepository;
     private final EstadoCompromisoRepository estadoCompromisoRepository;
     private final CompromisoMapper compromisoMapper;
@@ -36,8 +38,9 @@ public class CompromisoActualizacionRevisionService {
                 .orElseThrow(() -> new CompromisoNoEncontradoException(
                         "Compromiso no encontrado: " + idCompromiso));
 
-        EstadoCompromiso estadoRevision = estadoCompromisoRepository.findByNombre("En revisión")
-                .orElseThrow(() -> new ErrorConfiguracionCatalogoException("No se encontró el estado En revisión"));
+        EstadoCompromiso estadoRevision = estadoCompromisoRepository.findByNombre(ESTADO_EN_REVISION)
+                .orElseThrow(() -> new ErrorConfiguracionCatalogoException(
+                        "No se encontró el estado " + ESTADO_EN_REVISION));
 
         boolean cambioEstado = !estadoRevision.getNombre().equals(compromiso.getEstado().getNombre());
 

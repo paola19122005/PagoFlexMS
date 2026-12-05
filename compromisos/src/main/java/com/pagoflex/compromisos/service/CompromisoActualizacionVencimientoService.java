@@ -15,9 +15,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class CompromisoActualizacionVencimientoService {
+
+    /** Unicos estados a los que puede llevar esta operacion. */
+    private static final Set<String> ESTADOS_DESTINO = Set.of("PENDIENTE", "VENCIDO");
+
+    /** Estados finales: un compromiso en alguno de ellos ya no cambia por vencimiento. */
+    private static final Set<String> ESTADOS_FINALES = Set.of("PAGADO", "ANULADO");
 
     private final CompromisoRepository compromisoRepository;
     private final EstadoCompromisoRepository estadoCompromisoRepository;
@@ -50,14 +58,28 @@ public class CompromisoActualizacionVencimientoService {
             throw new IllegalArgumentException("El recargo aplicado no puede ser negativo");
         }
 
+        String estadoSolicitado = request.getEstado().trim().toUpperCase(Locale.ROOT);
+        if (!ESTADOS_DESTINO.contains(estadoSolicitado)) {
+            throw new IllegalArgumentException(
+                    "Esta operación solo permite los estados PENDIENTE o VENCIDO");
+        }
+
         Compromiso compromiso = compromisoRepository.findById(idCompromiso)
                 .orElseThrow(() -> new CompromisoNoEncontradoException(
                         "Compromiso no encontrado: " + idCompromiso));
 
+        // Evita que una lista desactualizada de otro dispositivo revierta un pago o una anulacion.
+        String estadoActual = compromiso.getEstado().getNombre().trim().toUpperCase(Locale.ROOT);
+        if (ESTADOS_FINALES.contains(estadoActual)) {
+            throw new IllegalArgumentException(
+                    "El compromiso " + idCompromiso + " está en estado " + estadoActual
+                            + " y ya no admite cambios por vencimiento");
+        }
+
         EstadoCompromiso estadoNuevo = estadoCompromisoRepository
-                .findByNombre(request.getEstado().trim())
+                .findByNombre(estadoSolicitado)
                 .orElseThrow(() -> new EstadoNoEncontradoException(
-                        "Estado no encontrado: " + request.getEstado()));
+                        "Estado no encontrado: " + estadoSolicitado));
 
         boolean cambioEstado = !estadoNuevo.getNombre().equals(compromiso.getEstado().getNombre());
 
