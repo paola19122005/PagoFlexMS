@@ -105,6 +105,6 @@ public class DataInitializer implements CommandLineRunner {
                         + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?,?)",
                 id, codigo, nombre, rut, email, hash, salt, rol, telefono, comuna,
                 empresaId, area, cargo, activo, fecha, avisosDias, avisosActivos, empresa,
-                agenteAsignadoId, PreguntasSeguridad.PREGUNTA_.DEFAULT, PreguntasSeguridad.RESPUESTA_DEFAULT);
+                agenteAsignadoId, PreguntasSeguridad.PREGUNTA_DEFAULT, PreguntasSeguridad.RESPUESTA_DEFAULT);
     }
 }
