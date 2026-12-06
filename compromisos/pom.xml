@@ -146,6 +146,10 @@
 						<goals>
 							<goal>report</goal>
 						</goals>
+						<configuration>
+							<title>PagoFlex - Microservicio Compromisos</title>
+							<footer>PagoFlex - Microservicio Compromisos</footer>
+						</configuration>
 					</execution>
 					<execution>
 						<id>check</id>
