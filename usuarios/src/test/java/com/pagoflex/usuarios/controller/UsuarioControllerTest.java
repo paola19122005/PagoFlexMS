@@ -3,11 +3,14 @@ package com.pagoflex.usuarios.controller;
 import com.pagoflex.usuarios.dto.request.*;
 import com.pagoflex.usuarios.dto.response.UsuarioPreguntaResponse;
 import com.pagoflex.usuarios.dto.response.UsuarioResponse;
+import com.pagoflex.usuarios.service.FotoPerfilService;
 import com.pagoflex.usuarios.service.UsuarioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -17,13 +20,15 @@ import static org.mockito.Mockito.*;
 class UsuarioControllerTest {
 
     private UsuarioService usuarioService;
+    private FotoPerfilService fotoPerfilService;
     private UsuarioController controller;
     private UsuarioResponse response;
 
     @BeforeEach
     void setUp() {
         usuarioService = mock(UsuarioService.class);
-        controller = new UsuarioController(usuarioService);
+        fotoPerfilService = mock(FotoPerfilService.class);
+        controller = new UsuarioController(usuarioService, fotoPerfilService);
         response = new UsuarioResponse();
         response.setId(1L);
         response.setNombre("Usuario Prueba");
@@ -169,5 +174,48 @@ class UsuarioControllerTest {
         assertNull(resultado.getBody());
         verify(usuarioService).resetContrasena(
                 "usuario@correo.cl", "Respuesta", "Nueva1234!");
+    }
+
+    @Test
+    void subirFotoDebeDelegarIdYArchivo() {
+        MultipartFile archivo = mock(MultipartFile.class);
+        when(fotoPerfilService.guardar(1L, archivo)).thenReturn(response);
+
+        UsuarioResponse resultado = controller.subirFoto(1L, archivo);
+
+        assertSame(response, resultado);
+        verify(fotoPerfilService).guardar(1L, archivo);
+    }
+
+    @Test
+    void obtenerFotoDebeRetornarOkConImagenJpeg() {
+        byte[] foto = new byte[]{1, 2, 3};
+        when(fotoPerfilService.obtener(1L)).thenReturn(foto);
+
+        ResponseEntity<byte[]> resultado = controller.obtenerFoto(1L);
+
+        assertEquals(HttpStatus.OK, resultado.getStatusCode());
+        assertEquals(MediaType.IMAGE_JPEG, resultado.getHeaders().getContentType());
+        assertArrayEquals(foto, resultado.getBody());
+        verify(fotoPerfilService).obtener(1L);
+    }
+
+    @Test
+    void obtenerFotoDebeRetornarNotFoundSiNoExiste() {
+        when(fotoPerfilService.obtener(1L)).thenReturn(null);
+
+        ResponseEntity<byte[]> resultado = controller.obtenerFoto(1L);
+
+        assertEquals(HttpStatus.NOT_FOUND, resultado.getStatusCode());
+        assertNull(resultado.getBody());
+    }
+
+    @Test
+    void eliminarFotoDebeRetornarNoContent() {
+        ResponseEntity<Void> resultado = controller.eliminarFoto(1L);
+
+        assertEquals(HttpStatus.NO_CONTENT, resultado.getStatusCode());
+        assertNull(resultado.getBody());
+        verify(fotoPerfilService).eliminar(1L);
     }
 }

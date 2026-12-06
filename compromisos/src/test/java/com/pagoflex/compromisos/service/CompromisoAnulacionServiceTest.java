@@ -212,9 +212,6 @@ class CompromisoAnulacionServiceTest {
 
         EstadoCompromiso estadoAnulado = new EstadoCompromiso();
         estadoAnulado.setNombre("Anulado");
-
-        MotivoAnulacion motivoOtro = new MotivoAnulacion();
-
         when(compromisoRepository.findById(1))
                 .thenReturn(Optional.of(compromiso));
         when(anulacionRepository.existsById(1)).thenReturn(false);

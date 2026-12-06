@@ -24,6 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.pagoflex.usuarios.dto.response.UsuarioPreguntaResponse;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.pagoflex.usuarios.dto.request.UsuarioVerificarRespuestaRequest;
+import com.pagoflex.usuarios.service.FotoPerfilService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -32,10 +37,12 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class UsuarioController {
 
-    private final UsuarioService usuarioService;
+        private final UsuarioService usuarioService;
+    private final FotoPerfilService fotoPerfilService;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, FotoPerfilService fotoPerfilService) {
         this.usuarioService = usuarioService;
+        this.fotoPerfilService = fotoPerfilService;
     }
 
     @PostMapping
@@ -94,7 +101,7 @@ public class UsuarioController {
         return ResponseEntity.noContent().build();
     }
 
-        @GetMapping("/pregunta")
+    @GetMapping("/pregunta")
     public UsuarioPreguntaResponse obtenerPregunta(@RequestParam String email) {
         return usuarioService.obtenerPreguntaSeguridad(email);
     }
@@ -105,6 +112,29 @@ public class UsuarioController {
                 request.getEmail(),
                 request.getRespuestaSeguridad(),
                 request.getNuevaPassword());
+        return ResponseEntity.noContent().build();
+    }
+        @PutMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UsuarioResponse subirFoto(@PathVariable Long id,
+                                     @RequestParam(value = "archivo", required = false) MultipartFile archivo) {
+        return fotoPerfilService.guardar(id, archivo);
+    }
+
+    @GetMapping("/{id}/foto")
+    public ResponseEntity<byte[]> obtenerFoto(@PathVariable Long id) {
+        byte[] foto = fotoPerfilService.obtener(id);
+        if (foto == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_JPEG)
+                .cacheControl(CacheControl.noCache())
+                .body(foto);
+    }
+
+    @DeleteMapping("/{id}/foto")
+    public ResponseEntity<Void> eliminarFoto(@PathVariable Long id) {
+        fotoPerfilService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -54,10 +54,6 @@ public class UsuarioMapper {
         if (request.getAvisosActivos() != null) {
             usuario.setAvisosActivos(request.getAvisosActivos());
         }
-
-        if (request.getFotoUri() != null) {
-            usuario.setFotoUri(request.getFotoUri());
-        }
     }
 
     public UsuarioResponse toResponse(Usuario usuario) {

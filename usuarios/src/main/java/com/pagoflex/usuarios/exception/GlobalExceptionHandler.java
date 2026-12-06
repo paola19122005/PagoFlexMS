@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -95,6 +96,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex, HttpServletRequest request) {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "Internal Server Error",
                 "Error interno del servidor", request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleArchivoGrande(MaxUploadSizeExceededException ex,
+                                                             HttpServletRequest request) {
+        return build(HttpStatus.valueOf(413), "ARCHIVO_MUY_GRANDE", "Payload Too Large",
+                "La imagen no puede superar 5 MB", request.getRequestURI(), null);
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String code, String error, String message,
